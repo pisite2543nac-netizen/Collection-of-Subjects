@@ -1,0 +1,2 @@
+// ตั้งค่าเชื่อมต่อ Supabase (ค่า anon/publishable ใช้ฝั่งหน้าเว็บได้) รหัสผ่านผู้ดูแลเก็บในฐานข้อมูล ไม่ได้อยู่ในไฟล์นี้
+window.CFG={SUPABASE_URL:"https://wlvhiyrsvaxfzkpitjct.supabase.co",SUPABASE_KEY:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndsdmhpeXJzdmF4ZnprcGl0amN0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA1ODk4ODUsImV4cCI6MjA4NjE2NTg4NX0.BsE7vZHveqos1wt-ADPrzmUW0PzdY9cfVrvu8ahW4xI",LEAVE_SEC:5,LATE_HOURS:3,SUSPEND_HOURS:2,DEFAULT_PASS:"789456123",VER:"1"};

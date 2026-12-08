@@ -20,7 +20,8 @@ function guard(){
   showOv(`คุณออกจากโหมดเต็มจอ กรุณากลับภายใน ${C.LEAVE_SEC} วินาที`);leaveT=setTimeout(violation,C.LEAVE_SEC*1000)});
  const blk=e=>{if(me&&!me.admin)e.preventDefault()};
  ['copy','cut','paste','contextmenu','dragstart'].forEach(ev=>document.addEventListener(ev,blk));
- document.addEventListener('keydown',e=>{if(me&&!me.admin&&((e.ctrlKey||e.metaKey)&&'cvxaups'.includes(e.key.toLowerCase())||e.key==='PrintScreen'||e.key==='F12'))e.preventDefault()});
+ document.addEventListener('keydown',e=>{if(me&&!me.admin&&((e.ctrlKey||e.metaKey)&&'cvxaups'.includes(e.key.toLowerCase())||e.key==='PrintScreen'||e.key==='F12'||(e.key==='Insert'&&(e.shiftKey||e.ctrlKey))))e.preventDefault()});
+ dragGuard();wsGuard();
 }
 async function violation(){
  const n=(me.violations||0)+1;let until=null,m;
@@ -44,3 +45,48 @@ async function doLogin(){
   me={admin:true,name:'ผู้ดูแลระบบ',id:u};ADM=p}
  saveSes();guard();me.admin?admin():home()}
 function logout(){sessionStorage.clear();me=null;ADM='';document.exitFullscreen?.().catch(()=>{});loginPage()}
+
+// ===== กันลาก-วาง / วางข้อความ (นักศึกษา ทุกหน้า รวมช่องกรอกใบงาน) =====
+function dragGuard(){
+ const st=()=>me&&!me.admin;
+ ['drop','dragover','dragenter','dragleave','dragend'].forEach(ev=>document.addEventListener(ev,e=>{if(st()){e.preventDefault();e.stopPropagation()}},true));
+ document.addEventListener('beforeinput',e=>{
+  if(!st())return;const t=e.inputType||'';
+  if(/^insertFrom(Paste|PasteAsQuotation|Drop|Yank)$/.test(t)||t==='deleteByDrag'||t==='insertFromDrop'){e.preventDefault();return}
+  // ข้อความยาวถูกแทรกครั้งเดียว (เช่น วางจากคีย์บอร์ดมือถือ/คลิปบอร์ด) พิมพ์ปกติไม่เกินคำเดียว
+  if((t==='insertText'||t==='insertReplacementText')&&typeof e.data==='string'&&e.data.length>40)e.preventDefault()},true);
+ document.addEventListener('drop',e=>{if(st())e.preventDefault()},true);
+}
+// ===== กันเปิดหน้าจอซ้อน/แบ่งหน้าจอ ระหว่างทำใบงาน =====
+// ทำงานเมื่อหน้าจอมีช่องตอบใบงาน (.ans) เท่านั้น: เสียโฟกัส/ซ่อนหน้า/หน้าต่างถูกย่อ(แบ่งจอ) -> ปิดบังเนื้อหาทันที
+// ถ้าไม่กลับมาภายใน LEAVE_SEC วินาที นับเป็นการละเมิดเท่ากับการออกเต็มจอ (เตือน/เตือน/ระงับ)
+let wsLost=false,wsT=null,wsDeb=null,wsViol=false;
+function wsActive(){return !!(me&&!me.admin&&!inExam&&document.querySelector('.ans'))}
+function wsBad(){
+ if(document.hidden||!document.hasFocus())return true;
+ if(document.fullscreenElement){ // ในโหมดเต็มจอ หน้าต่างต้องกินพื้นที่จอเกือบทั้งหมด ถ้าเล็กลง = แบ่งจอ/หน้าต่างลอย
+  const sw=screen.width,sh=screen.height;
+  if(window.innerWidth<sw*0.97||window.innerHeight<sh*0.9)return true}
+ return false}
+function wsShow(){
+ ov.style.background='#000';
+ ov.innerHTML=`<div class=box><p>🚫 ตรวจพบการเปิดหน้าจอซ้อน/แบ่งหน้าจอ/สลับหน้าต่าง<br>เนื้อหาใบงานถูกซ่อนไว้ กรุณาปิดหน้าต่างอื่น แล้วกลับมาที่หน้านี้ภายใน ${C.LEAVE_SEC} วินาที</p><button onclick="fs();wsCheck()">กลับมาทำใบงานเต็มจอ</button></div>`;
+ ov.style.display='flex'}
+function wsClear(){
+ wsLost=false;wsViol=false;clearTimeout(wsT);clearTimeout(wsDeb);wsT=null;wsDeb=null;
+ ov.style.background='';if(document.fullscreenElement)hideOv()}
+function wsCheck(){
+ if(!wsActive()){if(wsLost){wsLost=false;wsViol=false;clearTimeout(wsT);clearTimeout(wsDeb);wsDeb=null;ov.style.background=''}return}
+ if(wsBad()){
+  if(wsLost){if(ov.style.display!=='flex')wsShow();return}
+  if(wsDeb)return;
+  wsDeb=setTimeout(()=>{wsDeb=null;
+   if(!wsActive()||!wsBad())return;
+   wsLost=true;wsShow();
+   wsT=setTimeout(async()=>{if(wsLost&&wsActive()&&!wsViol){wsViol=true;await violation();ov.style.background='#000'}},C.LEAVE_SEC*1000)},700)
+ }else{clearTimeout(wsDeb);wsDeb=null;if(wsLost)wsClear()}}
+function wsGuard(){
+ if(wsGuard.on)return;wsGuard.on=true;
+ ['blur','focus','resize','pageshow'].forEach(ev=>window.addEventListener(ev,wsCheck));
+ document.addEventListener('visibilitychange',wsCheck);
+ setInterval(wsCheck,1000)}

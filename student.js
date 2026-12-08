@@ -39,7 +39,7 @@ async function gate(n){await loadCur();if(!OPEN.has(n)){alert('หน่วย�
 async function unit(n){
  if(!await gate(n))return;
  const u=CUR.units[n-1],r=g(n,'read'),w=g(n,'work'),e=g(n,'exam');
- app.innerHTML=hdr('back2course()')+`<article class=ka>${u.k}</article><div class=card>${r?'':`<button onclick="markRead(${n})">อ่านจบแล้ว → ไปทำใบงาน</button> `}<button ${r&&!w?'':'disabled'} onclick="work(${n})">ใบงาน (${u.w.length} ข้อ)${w?' ✓ ส่งแล้ว':''}</button> <button ${w&&!e?'':'disabled'} onclick="exam(${n})">ทำข้อสอบท้ายหน่วย${e?' ✓ '+e.score+'/'+e.total:''}</button></div>`}
+ app.innerHTML=hdr('back2course()')+`<article class=ka>${u.k}</article><div class=card>${r?'':`<button onclick="markRead(${n})">อ่านจบแล้ว → ไปทำใบงาน</button> `}<button ${r&&!w?'':'disabled'} onclick="work(${n})">ใบงาน (${u.w.length} ข้อ)${w?' ✓ ส่งแล้ว':''}</button> <button ${w&&!e&&u.e.length?'':'disabled'} onclick="exam(${n})">ทำข้อสอบท้ายหน่วย${!u.e.length?' (กำลังจัดทำ)':e?' ✓ '+e.score+'/'+e.total:''}</button></div>`}
 async function markRead(n){
  await sb.from('lms_submissions').upsert({course_code:CUR.code,student_id:me.id,group_id:me.group_id,unit:n,kind:'read'},{onConflict:'course_code,student_id,unit,kind'});
  await loadCur();work(n)}

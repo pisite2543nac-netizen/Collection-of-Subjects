@@ -8,7 +8,7 @@ const fs=()=>document.documentElement.requestFullscreen?.().catch(()=>{});
 const hideOv=()=>{ov.style.display='none'};
 const showOv=m=>{ov.innerHTML=`<div class=box><p>${m}</p><button onclick="fs();hideOv()">กลับเข้าโหมดเต็มจอ</button></div>`;ov.style.display='flex'};
 const saveSes=()=>sessionStorage.setItem('lms',JSON.stringify({me,ADM}));
-function loadCourse(code){return new Promise(r=>{if(COURSES[code])return r(COURSES[code]);const s=document.createElement('script');s.src='courses/'+code+'.js?v='+C.VER;s.onload=()=>r(COURSES[code]||null);s.onerror=()=>r(null);document.head.appendChild(s)})}
+function loadCourse(code){return new Promise(r=>{if(COURSES[code])return r(COURSES[code]);const s=document.createElement('script');s.src=code+'.js?v='+C.VER;s.onload=()=>r(COURSES[code]||null);s.onerror=()=>r(null);document.head.appendChild(s)})}
 async function all(mk){let out=[],i=0;for(;;){const{data,error}=await mk().range(i,i+999);if(error||!data)break;out=out.concat(data);if(data.length<1000)break;i+=1000}return out}
 const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const hdr=back=>`<header class=noprint><div>${back?`<button class=g onclick="${back}">← กลับ</button> `:''}<b>${esc(me.name)}</b> ${me.admin?'<span class=tag>ผู้ดูแลระบบ</span>':`<span class=tag>${esc(me.id)}</span> <span class=tag>${esc(me.group_name||'')}</span>`}</div><button class=g onclick="logout()">ออกจากระบบ</button></header>`;

@@ -28,12 +28,12 @@ async function course(code){
  if(!c){alert('วิชานี้ยังไม่มีเนื้อหาในระบบ (กำลังจัดทำ)');return home()}
  CUR=c;await loadCur();drawCourse()}
 async function loadCur(){
- const k=CUR.code,[a,b,d,e,fl]=await Promise.all([sb.from('lms_submissions').select('*').eq('course_code',k).eq('student_id',me.id),sb.from('lms_unit_state').select('*').eq('course_code',k).eq('group_id',me.group_id),sb.from('lms_exam_cfg').select('*').eq('course_code',k).eq('group_id',me.group_id),sb.from('lms_exam_results').select('id,kind,started_at,submitted_at,answers,tab_switches,fs_exits').eq('course_code',k).eq('student_id',me.id),FLOW_COURSES.includes(k)?sb.from('lms_flow').select('*').eq('course_code',k).eq('student_id',me.id):Promise.resolve({data:[]})]);
- subs=a.data||[];OPEN=new Set((b.data||[]).filter(x=>x.unlocked).map(x=>x.unit));EXI=d.data||[];EXR=e.data||[];FLOWS=fl.data||[]}
+ const k=CUR.code,[a,b,d,e]=await Promise.all([sb.from('lms_submissions').select('*').eq('course_code',k).eq('student_id',me.id),sb.from('lms_unit_state').select('*').eq('course_code',k).eq('group_id',me.group_id),sb.from('lms_exam_cfg').select('*').eq('course_code',k).eq('group_id',me.group_id),sb.from('lms_exam_results').select('id,kind,started_at,submitted_at,answers,tab_switches,fs_exits').eq('course_code',k).eq('student_id',me.id)]);
+ subs=a.data||[];OPEN=new Set((b.data||[]).filter(x=>x.unlocked).map(x=>x.unit));EXI=d.data||[];EXR=e.data||[]}
 async function back2course(){inExam=false;await loadCur();drawCourse()}
 function drawCourse(){
  inExam=false;const c=CUR;
- app.innerHTML=hdr('home()')+`<div class=card><h3>${c.code} ${esc(c.name_th)}</h3><small>${esc(c.name_en||'')} · ระดับ ${c.level}${c.partial?` · <b style=color:#fbbf24>เนื้อหายังจัดทำไม่ครบ (มี ${c.units.length} หน่วย)</b>`:''}</small></div>${examCards()}${flowCard()}
+ app.innerHTML=hdr('home()')+`<div class=card><h3>${c.code} ${esc(c.name_th)}</h3><small>${esc(c.name_en||'')} · ระดับ ${c.level}${c.partial?` · <b style=color:#fbbf24>เนื้อหายังจัดทำไม่ครบ (มี ${c.units.length} หน่วย)</b>`:''}</small></div>${examCards()}
  <div class=grid>${c.units.map((u,i)=>{const n=i+1,w=g(n,'work'),e=g(n,'exam');return`<div class=card><b>หน่วยที่ ${n}</b><br>${esc(u.t)}<p><span class="tag ${g(n,'read')?'ok':''}">อ่าน</span><span class="tag ${w?(w.late?'late':'ok'):''}">ใบงาน${w&&w.late?' (ส่งช้า)':''}${w&&w.score!=null?' '+w.score+'/'+w.total:''}</span><span class="tag ${e?'ok':''}">สอบ${e?' '+e.score+'/'+e.total:''}</span></p>${OPEN.has(n)?`<button onclick="unit(${n})">เปิดหน่วยนี้</button>`:'<button disabled>🔒 ยังไม่เปิด รอครูปลดล็อก</button>'}</div>`}).join('')}</div>`}
 async function gate(n){await loadCur();if(!OPEN.has(n)){alert('หน่วยนี้ยังไม่ถูกปลดล็อก กรุณารอครูปลดล็อกก่อน');drawCourse();return false}return true}
 async function unit(n){
@@ -79,12 +79,3 @@ async function submitExam(n){
  const{error}=await sb.from('lms_submissions').insert({course_code:CUR.code,student_id:me.id,group_id:me.group_id,unit:n,kind:'exam',answers:a,score,total:u.e.length});
  if(error)return alert('ส่งไม่สำเร็จ: '+error.message);
  inExam=false;await loadCur();alert(`ส่งแล้ว คะแนน ${score}/${u.e.length}`);unit(n)}
-
-// ---------- ห้องฝึกผังงาน (Flowchart Lab) ----------
-function flowCard(){
- if(!FLOW_COURSES.includes(CUR.code))return'';
- const ok=FLOWS.filter(x=>x.passed).length,tot=FLOWS.reduce((a,x)=>a+(+x.score||0),0);
- return`<div class=card><h3>🧩 ห้องฝึกเขียนผังงาน (Flowchart Lab)</h3><small>ฝึกวาดผังงานด้วยการลากวาง 10 หน่วย มีใบความรู้ ใบงาน และระบบตรวจอัตโนมัติ — คะแนนบันทึกให้ครูโดยอัตโนมัติ</small><p><span class="tag ${ok?'ok':''}">ผ่านแล้ว ${ok}/10 หน่วย</span><span class=tag>คะแนนสะสม ${tot}/1000</span></p><button onclick="flowLab()">เข้าห้องฝึกผังงาน</button></div>`}
-function flowLab(){
- inExam=false;
- app.innerHTML=hdr('back2course()')+`<iframe id=flowframe title="Flowchart Lab" src="flowchart/index.html?lms=1&sid=${encodeURIComponent(me.id)}" style="display:block;width:100%;height:calc(100vh - 72px);border:0;border-radius:10px;background:#05060f" allow=fullscreen></iframe>`}

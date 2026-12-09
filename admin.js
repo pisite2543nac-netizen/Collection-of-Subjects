@@ -1,5 +1,5 @@
 // ===== ผู้ดูแลระบบ: จัดการทุกวิชา ทุกกลุ่ม =====
-let A={tab:'dash',course:'',group:'',sg:'',groups:[],gc:[],courses:[],st:[],enr:[],subs:[],ust:[],flow:[],cfg:[],res:[],beh:[],codes:{},q:'',unit:1,gf:'all',from:'dash'};
+let A={tab:'dash',course:'',group:'',sg:'',groups:[],gc:[],courses:[],st:[],enr:[],subs:[],ust:[],cfg:[],res:[],beh:[],codes:{},q:'',unit:1,gf:'all',from:'dash'};
 const EXNA={mid:'สอบกลางภาค',final:'สอบปลายภาค'},f2=x=>(Math.round(x*100)/100).toFixed(2);
 const COURSE=()=>COURSES[A.course],nU=()=>COURSE()?COURSE().units.length:0,cInfo=()=>A.courses.find(x=>x.code===A.course)||{};
 const gids=()=>A.gc.filter(x=>x.course_code===A.course).map(x=>x.group_id);
@@ -17,17 +17,16 @@ async function loadAdm(){
  if(!A.courses.find(x=>x.code===A.course))A.course=A.courses[0]?A.courses[0].code:'';
  if(A.course){const k=A.course;
   A.subs=await all(()=>sb.from('lms_submissions').select('*').eq('course_code',k).order('id'));
-   A.flow=FLOW_COURSES.includes(k)?await all(()=>sb.from('lms_flow').select('*').eq('course_code',k).order('student_id')):[];
   const[u,cf,r,b]=await Promise.all([sb.from('lms_unit_state').select('*').eq('course_code',k),sb.from('lms_exam_cfg').select('*').eq('course_code',k),sb.from('lms_exam_results').select('*').eq('course_code',k),sb.from('lms_behavior').select('*').eq('course_code',k)]);
   A.ust=u.data||[];A.cfg=cf.data||[];A.res=r.data||[];A.beh=b.data||[];await loadCourse(k)}}
 async function admin(tab){if(tab)A.tab=tab;await loadAdm();drawAdmin()}
-const TABS=[['dash','📊 แดชบอร์ด'],['table','📋 ตารางรวม'],['grade','✍️ ตรวจใบงาน'],['flow','🧩 ผังงาน'],['unlock','🔓 ปลดล็อกหน่วย'],['exams','📝 สอบกลาง/ปลายภาค'],['total','🧮 คะแนนรวม'],['knowl','📄 ใบความรู้ A4'],['print','🖨️ พิมพ์คะแนน'],['students','👥 นักศึกษา'],['setup','⚙️ กลุ่มเรียน/รายวิชา']];
+const TABS=[['dash','📊 แดชบอร์ด'],['table','📋 ตารางรวม'],['grade','✍️ ตรวจใบงาน'],['unlock','🔓 ปลดล็อกหน่วย'],['exams','📝 สอบกลาง/ปลายภาค'],['total','🧮 คะแนนรวม'],['knowl','📄 ใบความรู้ A4'],['print','🖨️ พิมพ์คะแนน'],['students','👥 นักศึกษา'],['setup','⚙️ กลุ่มเรียน/รายวิชา']];
 const nav=()=>`<div class="noprint tabs">${TABS.map(([k,l])=>`<button class="${A.tab===k?'':'g'}" onclick="admin('${k}')">${l}</button>`).join(' ')}</div>`;
 function bar(){
  const cs=A.courses.map(c=>`<option value="${c.code}" ${c.code===A.course?'selected':''}>${c.code} ${esc(c.name_th)}</option>`).join('');
  const gs=A.groups.filter(g=>gids().includes(g.id)).map(g=>`<option value=${g.id} ${String(g.id)===String(A.group)?'selected':''}>${esc(g.name)}</option>`).join('');
  return`<div class="noprint card"><b>วิชา</b> <select onchange="A.course=this.value;A.group='';A.unit=1;admin()">${cs}</select> <b>กลุ่มเรียน</b> <select onchange="A.group=this.value;drawAdmin()"><option value="">ทุกกลุ่มที่เรียนวิชานี้</option>${gs}</select> ${COURSE()?`<small>${nU()} หน่วย${COURSE().partial?' (เนื้อหายังไม่ครบ)':''}</small>`:'<small style="color:#fbbf24">วิชานี้ยังไม่มีเนื้อหาในระบบ</small>'}</div>`}
-function drawAdmin(){app.innerHTML=hdr()+nav()+bar()+({dash,table:tbl,grade:gradeList,flow:flowTab,unlock,exams:examsTab,total:totalTab,knowl,print:printPage,students:studentsTab,setup:setupTab}[A.tab]||dash)()}
+function drawAdmin(){app.innerHTML=hdr()+nav()+bar()+({dash,table:tbl,grade:gradeList,unlock,exams:examsTab,total:totalTab,knowl,print:printPage,students:studentsTab,setup:setupTab}[A.tab]||dash)()}
 function goBack(){A.from&&A.from.startsWith('stu:')?studentView(A.from.slice(4)):admin(A.from||'dash')}
 // ---------- แดชบอร์ด ----------
 function dash(){
@@ -174,13 +173,3 @@ async function saveCourse(code){
  const c=v('cd_'+code).trim();if(c){const r2=await sb.rpc('lms_set_code',{p_admin:ADM,p_course:code,p_code:c});if(r2.error)return alert(r2.error.message)}
  alert('บันทึกแล้ว');admin('setup')}
 async function chgAdminPass(){const n=document.getElementById('np').value;const{data}=await sb.rpc('lms_set_admin_pass',{p_old:ADM,p_new:n});if(!data)return alert('เปลี่ยนไม่สำเร็จ (รหัสผ่านใหม่ต้องยาวอย่างน้อย 6 ตัว)');ADM=n;saveSes();alert('เปลี่ยนรหัสผ่านแล้ว')}
-
-// ---------- ผลห้องฝึกผังงาน (Flowchart Lab) ----------
-function flowTab(){
- if(!FLOW_COURSES.includes(A.course))return'<div class=card>วิชานี้ไม่มีห้องฝึกผังงาน (เปิดใช้ในวิชา '+FLOW_COURSES.join(', ')+')</div>';
- const q=A.q.toLowerCase(),ss=cohort().filter(s=>!q||s.name.toLowerCase().includes(q)||s.id.includes(q)),U=Array.from({length:10},(_,i)=>i+1);
- const fx=(id,n)=>A.flow.find(x=>x.student_id===id&&x.flow_unit===n);
- const mm=s=>s?Math.floor(s/60)+' นาที':'-';
- const rows=ss.map(s=>{const f=U.map(n=>fx(s.id,n)),tot=f.reduce((a,x)=>a+(x?+x.score:0),0),ps=f.filter(x=>x&&x.passed).length,tm=f.reduce((a,x)=>a+(x?x.time_sec:0),0);
-  return`<tr class=hv><td>${esc(gname(s.group_id))}<td>${s.id}<td>${esc(s.name)}${f.map(x=>`<td>${x?(x.passed?'✓ ':'')+(+x.score)+(x.seen_solution?'<b class=lt>*</b>':''):'–'}`).join('')}<td><b>${ps}/10</b><td><b>${tot}</b><td>${mm(tm)}</tr>`}).join('');
- return`<div class="card noprint"><input placeholder="ค้นหาชื่อ/รหัส" value="${esc(A.q)}" onchange="A.q=this.value;drawAdmin()" style="max-width:260px"> <small>ช่อง = คะแนนห้องฝึกผังงานรายหน่วย (เต็ม 100) · ✓ = ตรวจผ่านแล้ว · * = เคยเปิดดูเฉลย · คะแนนสะสมเต็ม 1000</small></div><div class=sc><table class=full><tr><th>กลุ่ม<th>รหัส<th>ชื่อ${U.map(n=>'<th>'+n).join('')}<th>ผ่าน<th>รวม<th>เวลา</tr>${rows||'<tr><td>ไม่มีนักศึกษา</tr>'}</table></div>`}

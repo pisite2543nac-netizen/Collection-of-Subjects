@@ -3,7 +3,6 @@ const C=window.CFG,sb=supabase.createClient(C.SUPABASE_URL,C.SUPABASE_KEY);
 const app=document.getElementById('app'),ov=document.getElementById('ov');
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=d=>new Date(d).toLocaleString('th-TH');
-const FLOW_COURSES=['31900-0002'];let FLOWS=[];
 let me=null,ADM='',COURSES={},CUR=null,inExam=false,leaveT=null;
 const fs=()=>document.documentElement.requestFullscreen?.().catch(()=>{});
 const hideOv=()=>{ov.style.display='none'};
@@ -62,7 +61,7 @@ function dragGuard(){
 // ทำงานเมื่อหน้าจอมีช่องตอบใบงาน (.ans) เท่านั้น: เสียโฟกัส/ซ่อนหน้า/หน้าต่างถูกย่อ(แบ่งจอ) -> ปิดบังเนื้อหาทันที
 // ถ้าไม่กลับมาภายใน LEAVE_SEC วินาที นับเป็นการละเมิดเท่ากับการออกเต็มจอ (เตือน/เตือน/ระงับ)
 let wsLost=false,wsT=null,wsDeb=null,wsViol=false;
-function wsActive(){return !!(me&&!me.admin&&!inExam&&(document.querySelector('.ans')||document.getElementById('flowframe')))}
+function wsActive(){return !!(me&&!me.admin&&!inExam&&document.querySelector('.ans'))}
 function wsBad(){
  if(document.hidden||!document.hasFocus())return true;
  if(document.fullscreenElement){ // ในโหมดเต็มจอ หน้าต่างต้องกินพื้นที่จอเกือบทั้งหมด ถ้าเล็กลง = แบ่งจอ/หน้าต่างลอย
@@ -91,21 +90,3 @@ function wsGuard(){
  ['blur','focus','resize','pageshow'].forEach(ev=>window.addEventListener(ev,wsCheck));
  document.addEventListener('visibilitychange',wsCheck);
  setInterval(wsCheck,1000)}
-
-// ===== รับผลจากห้องฝึกผังงาน (Flowchart Lab ที่ฝังในหน้าวิชา) แล้วบันทึกลงฐานข้อมูล =====
-window.addEventListener('message',async e=>{
- const d=e.data;
- if(e.origin!==location.origin||!d||d.type!=='flowlab:result'||!me||me.admin||!CUR||!FLOW_COURSES.includes(CUR.code))return;
- const u=Math.trunc(+d.unit);if(!(u>=1&&u<=10))return;
- const ex=FLOWS.find(x=>x.flow_unit===u)||{score:0,passed:false,attempts:0,seen_solution:false,time_sec:0};
- const row={course_code:CUR.code,student_id:me.id,flow_unit:u,
-  score:Math.max(+ex.score||0,Math.min(100,Math.max(0,+d.score||0))),
-  passed:!!ex.passed||!!d.passed,
-  attempts:Math.max(ex.attempts|0,Math.max(0,d.attempts|0)),
-  seen_solution:!!ex.seen_solution||!!d.seen,
-  time_sec:Math.max(ex.time_sec|0,Math.max(0,d.timeSec|0)),
-  updated_at:new Date().toISOString()};
- if(ex.flow_unit&&row.score===+ex.score&&row.passed===!!ex.passed&&row.attempts===(ex.attempts|0)&&row.seen_solution===!!ex.seen_solution&&row.time_sec===(ex.time_sec|0))return;
- const{error}=await sb.from('lms_flow').upsert(row,{onConflict:'course_code,student_id,flow_unit'});
- if(!error){const i=FLOWS.findIndex(x=>x.flow_unit===u);if(i>=0)FLOWS[i]=row;else FLOWS.push(row)}
-});
